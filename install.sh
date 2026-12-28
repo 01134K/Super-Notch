@@ -50,15 +50,26 @@ MAJOR="$(sw_vers -productVersion | cut -d. -f1)"
 [ "$MAJOR" -ge 13 ] || fail "Super-Notch needs macOS 13 or later."
 
 say "🔎 Looking for the latest release of ${REPO}…"
-RELEASE="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest")" || fail "no release found for $REPO (or GitHub is unreachable)."
-json() { printf '%s' "$RELEASE" | plutil -extract "$1" raw -o - - 2>/dev/null; }
-TAG="$(json tag_name)" || fail "$REPO has no release yet."
 DMG_URL=""
-COUNT="$(json assets)" || COUNT=0
-for ((i = 0; i < COUNT; i++)); do
-  URL="$(json "assets.$i.browser_download_url")" || continue
-  case "$URL" in *.dmg) DMG_URL="$URL"; break ;; esac
-done
+if RELEASE="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null)"; then
+  json() { printf '%s' "$RELEASE" | plutil -extract "$1" raw -o - - 2>/dev/null; }
+  TAG="$(json tag_name)" || TAG=""
+  COUNT="$(json assets)" || COUNT=0
+  for ((i = 0; i < COUNT; i++)); do
+    URL="$(json "assets.$i.browser_download_url")" || continue
+    case "$URL" in *.dmg) DMG_URL="$URL"; break ;; esac
+  done
+else
+  # The API allows 60 requests an hour per address; the release page has no
+  # such limit. Its /latest redirects to the newest tag, and the release
+  # workflow names the file after the version.
+  LATEST="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")" || LATEST=""
+  TAG="${LATEST##*/tag/}"
+  case "$LATEST" in
+    */tag/v*) DMG_URL="https://github.com/$REPO/releases/download/$TAG/Super-Notch_${TAG#v}_universal.dmg" ;;
+    *) fail "no release found for $REPO (or GitHub is unreachable)." ;;
+  esac
+fi
 [ -n "$DMG_URL" ] || fail "the latest release has no .dmg."
 
 TMP="$(mktemp -d)"
