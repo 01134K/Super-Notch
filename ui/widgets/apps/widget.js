@@ -38,13 +38,13 @@ SuperNotch.widget({
       const a = ctx.data.apps[item];
       return `<button class="app" data-i="${i}" title="${esc(a.name)}">${a.icon ? `<img src="${a.icon}">` : icon("apps", 36)}<span>${esc(a.name)}</span></button>`;
     };
-    // A "+" at the end opens the settings, where the widget's list is chosen.
-    const more = shown.length < 12 ? `<button class="app add-app">${icon("plus", 26)}<span>${t("addApps")}</span></button>` : "";
-    el.innerHTML = shown.map(button).join("") + more;
+    // Only what was chosen shows; the list is chosen in Settings.
+    el.innerHTML = shown.length
+      ? shown.map(button).join("")
+      : `<div class="empty">${icon("apps", 24)}<div>${t("noApps")}</div></div>`;
     for (const b of el.querySelectorAll(".app[data-i]")) {
       const item = shown[b.dataset.i];
       b.addEventListener("click", () => (isLink(item) ? invoke("open_link", { url: item.url }) : invoke("open_app", { path: item })));
     }
-    el.querySelector(".add-app")?.addEventListener("click", () => invoke("show_settings"));
   },
 });

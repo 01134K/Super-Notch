@@ -10,7 +10,6 @@
 .app:hover { background: var(--faint); }
 .app:active { transform: scale(0.94); }
 .app img { width: 44px; height: 44px; }
-.add-app svg { width: 44px; height: 44px; padding: 9px; box-sizing: border-box; border-radius: 12px; border: 1.5px dashed rgba(255, 255, 255, 0.25); color: var(--muted); }
 .app span { font-size: 10.5px; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .apps .empty { grid-column: 1 / -1; }
 /* Web links: the site's icon in a rounded square, or a letter. */
