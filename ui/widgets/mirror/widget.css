@@ -1,0 +1,14 @@
+/* Mirror: the camera, flipped like a mirror. */
+.mirror { position: relative; border-radius: 16px; overflow: hidden; background: #1c1c1e; display: grid; place-items: center; }
+.mirror video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.mirror .empty { position: relative; }
+/* Before the camera runs (and in the preview in Settings): a dark glass
+   with a soft sheen and the mirror icon, like the other widgets' cards. */
+.mirror { background: linear-gradient(155deg, #3a3a3e 0%, #1c1c1e 55%, #141416 100%); }
+.mirror::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.09) 38%, transparent 46%, transparent 58%, rgba(255, 255, 255, 0.05) 63%, transparent 68%);
+}
+.mirror video { z-index: 1; }
+.mirror .glass { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; color: rgba(255, 255, 255, 0.75); font-weight: 600; }
+.mirror .glass svg { width: 34px; height: 34px; color: #fff; opacity: 0.85; }

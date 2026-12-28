@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect x="3" y="3" width="506" height="506" rx="110" fill="#FFFFFF" stroke="#E6E8EE" stroke-width="6"/>
+  <!-- white screen -->
+  <rect x="48" y="132" width="416" height="300" rx="44" fill="#DCE0EA"/>
+  <rect x="48" y="112" width="416" height="300" rx="44" fill="#fff" stroke="#DCE0EA" stroke-width="5"/>
+  <!-- the notch, opened up like a live activity -->
+  <path fill="#111" d="M104 114.5 h304 a22 22 0 0 0 -22 22 v62 a48 48 0 0 1 -48 48 h-164 a48 48 0 0 1 -48 -48 v-62 a22 22 0 0 0 -22 -22 z"/>
+  <!-- album art -->
+  <rect x="160" y="148" width="72" height="72" rx="18" fill="#FFD21E"/>
+  <rect x="172" y="158" width="16" height="34" rx="8" fill="#FFF0A8"/>
+  <!-- level meter -->
+  <g fill="#FF9D00">
+    <rect x="262" y="176" width="16" height="44" rx="8"/>
+    <rect x="290" y="156" width="16" height="64" rx="8"/>
+    <rect x="318" y="188" width="16" height="32" rx="8"/>
+    <rect x="346" y="166" width="16" height="54" rx="8"/>
+  </g>
+  <!-- pop lines -->
+  <g stroke="#FF9D00" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M118 280 q14 -26 2 -54"/><path d="M394 280 q-14 -26 -2 -54"/>
+    <path d="M96 314 q30 -50 6 -110" opacity="0.5"/><path d="M416 314 q-30 -50 -6 -110" opacity="0.5"/>
+  </g>
+</svg>

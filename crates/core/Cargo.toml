@@ -1,0 +1,10 @@
+[package]
+name = "super-notch-core"
+description = "Platform-independent notch layout, hover, live activities and config for Super-Notch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

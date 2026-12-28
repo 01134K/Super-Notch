@@ -1,0 +1,17 @@
+/* Weather: the sky, by day or night, greyer when it rains. */
+.weather { display: flex; gap: 14px; color: #fff; background: linear-gradient(170deg, #2a64c9, #5b9de6); }
+.weather.night { background: linear-gradient(170deg, #111d3d, #2c3f6b); }
+.weather.wet { background: linear-gradient(170deg, #3d4a5c, #6b7a8f); }
+.weather .now { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; flex: none; width: 145px; }
+.weather .city { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weather .temp { font-size: 40px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.weather .cond { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+.weather .hl { font-size: 11.5px; opacity: 0.85; }
+.weather .hours { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; }
+.weather .hour { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.weather .hour span:first-child { opacity: 0.8; }
+.weather .days { flex: none; width: 190px; display: flex; flex-direction: column; justify-content: space-between; border-left: 1px solid rgba(255, 255, 255, 0.25); padding-left: 12px; font-size: 11.5px; }
+.weather .daily { display: grid; grid-template-columns: 34px 18px 1fr; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.weather .daily .range { text-align: right; white-space: nowrap; }
+.weather .note { margin: auto; text-align: center; opacity: 0.85; }
+.weather[data-size="s"] .now { width: auto; flex: 1; }

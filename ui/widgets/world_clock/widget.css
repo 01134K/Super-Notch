@@ -1,0 +1,11 @@
+/* World clock: a list of cities, or clock faces when wider. */
+.world { display: flex; flex-direction: column; justify-content: space-around; background: linear-gradient(160deg, rgba(100, 210, 255, 0.14), var(--card) 65%); }
+.zone { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.zone .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zone .off { font-size: 10.5px; color: var(--muted); }
+.zone .time { font-size: 20px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.faces { display: flex; justify-content: space-around; align-items: center; }
+.face { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }
+.face svg { width: 76px; height: 76px; }
+.face .name { font-weight: 600; }
+.face .off { color: var(--muted); font-size: 10.5px; }

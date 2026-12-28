@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Super-Notch</title>
+  <link rel="stylesheet" href="notch.css">
+  <link rel="stylesheet" href="../widgets/theme.css">
+  <link rel="stylesheet" href="../widgets/now_playing/widget.css">
+  <link rel="stylesheet" href="../widgets/calendar/widget.css">
+  <link rel="stylesheet" href="../widgets/shelf/widget.css">
+  <link rel="stylesheet" href="../widgets/airdrop/widget.css">
+  <link rel="stylesheet" href="../widgets/apps/widget.css">
+  <link rel="stylesheet" href="../widgets/timer/widget.css">
+  <link rel="stylesheet" href="../widgets/stats/widget.css">
+  <link rel="stylesheet" href="../widgets/weather/widget.css">
+  <link rel="stylesheet" href="../widgets/clipboard/widget.css">
+  <link rel="stylesheet" href="../widgets/mirror/widget.css">
+  <link rel="stylesheet" href="../widgets/devices/widget.css">
+  <link rel="stylesheet" href="../widgets/world_clock/widget.css">
+  <link rel="stylesheet" href="../widgets/claude_usage/widget.css">
+  <link rel="stylesheet" href="../widgets/codex_usage/widget.css">
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/i18n.js"></script>
+</head>
+<body>
+  <div id="shape">
+    <div id="cap"></div>
+    <div class="clip">
+      <div class="wings" id="wings"></div>
+
+      <div class="panel">
+        <header>
+          <div class="tabs" id="tabs"></div>
+          <div></div>
+          <div class="status">
+            <div class="battery" id="battery" hidden></div>
+            <button class="icon-button" id="settings"></button>
+          </div>
+        </header>
+
+        <main id="pages"></main>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- The widgets register themselves first (ui/widgets), then the notch
+       draws them; the wiring comes last. -->
+  <script src="../widgets/api.js"></script>
+  <script src="../widgets/now_playing/widget.js"></script>
+  <script src="../widgets/calendar/widget.js"></script>
+  <script src="../widgets/shelf/widget.js"></script>
+  <script src="../widgets/airdrop/widget.js"></script>
+  <script src="../widgets/apps/widget.js"></script>
+  <script src="../widgets/timer/widget.js"></script>
+  <script src="../widgets/stats/widget.js"></script>
+  <script src="../widgets/weather/widget.js"></script>
+  <script src="../widgets/clipboard/widget.js"></script>
+  <script src="../widgets/mirror/widget.js"></script>
+  <script src="../widgets/devices/widget.js"></script>
+  <script src="../widgets/world_clock/widget.js"></script>
+  <script src="../widgets/claude_usage/widget.js"></script>
+  <script src="../widgets/codex_usage/widget.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/shape.js"></script>
+  <script src="js/wings.js"></script>
+  <script src="js/marquee.js"></script>
+  <script src="js/drawn.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/battery.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

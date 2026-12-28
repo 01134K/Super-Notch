@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Super-Notch</title>
+  <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="editor.css">
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <!-- The widgets, to draw their previews with (ui/widgets). -->
+  <script src="../widgets/api.js"></script>
+  <script src="../widgets/now_playing/widget.js"></script>
+  <script src="../widgets/calendar/widget.js"></script>
+  <script src="../widgets/shelf/widget.js"></script>
+  <script src="../widgets/airdrop/widget.js"></script>
+  <script src="../widgets/apps/widget.js"></script>
+  <script src="../widgets/timer/widget.js"></script>
+  <script src="../widgets/stats/widget.js"></script>
+  <script src="../widgets/weather/widget.js"></script>
+  <script src="../widgets/clipboard/widget.js"></script>
+  <script src="../widgets/mirror/widget.js"></script>
+  <script src="../widgets/devices/widget.js"></script>
+  <script src="../widgets/world_clock/widget.js"></script>
+  <script src="../widgets/claude_usage/widget.js"></script>
+  <script src="../widgets/codex_usage/widget.js"></script>
+</head>
+<body>
+  <div class="drag" data-tauri-drag-region></div>
+
+  <aside>
+    <div class="brand">
+      <img src="../assets/logo.svg" alt="" />
+      <div>
+        <h1>Super-Notch</h1>
+        <div class="muted" data-i18n="tagline"></div>
+      </div>
+    </div>
+
+    <div class="live">
+      <h2 data-i18n="preview"></h2>
+      <div class="screen" id="screen">
+        <div class="menubar"><span></span><span style="width:30px"></span></div>
+        <div class="mini" id="mini">
+          <div class="mini-head"><div class="mini-tabs" id="mini-tabs"></div><div class="mini-status" id="mini-status"></div></div>
+          <div class="mini-body" id="mini-body"></div>
+        </div>
+      </div>
+      <div class="caption muted" data-i18n="previewHint"></div>
+    </div>
+
+    <div class="perms">
+      <h2 class="section-title" style="margin:0" data-i18n="permissions"></h2>
+      <div class="perm">
+        <span class="dot" id="ax-dot"></span>
+        <div class="text">
+          <div><span data-i18n="accessibility"></span> · <span id="ax-status"></span></div>
+          <div class="help muted" data-i18n="accessibilityHelp"></div>
+        </div>
+        <button class="button" id="ax-request" data-i18n="grant" hidden></button>
+      </div>
+      <div class="perm">
+        <span class="dot" id="cal-dot"></span>
+        <div class="text">
+          <div><span data-i18n="calendarAccess"></span> · <span id="cal-status"></span></div>
+          <div class="help muted" data-i18n="calendarHelp"></div>
+        </div>
+        <button class="button" id="cal-request" data-i18n="grant" hidden></button>
+      </div>
+      <div class="perm">
+        <span class="dot" id="cam-dot"></span>
+        <div class="text">
+          <div><span data-i18n="cameraAccess"></span> · <span id="cam-status"></span></div>
+          <div class="help muted" data-i18n="cameraHelp"></div>
+        </div>
+        <button class="button" id="cam-request" data-i18n="grant" hidden></button>
+        <button class="button" id="cam-settings" data-i18n="openSettings" hidden></button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <h3 class="section-title" data-i18n="general"></h3>
+    <div class="group">
+      <div class="row">
+        <label for="enabled" data-i18n="enabled"></label>
+        <input type="checkbox" switch id="enabled" />
+      </div>
+      <div class="row">
+        <label for="language" data-i18n="language"></label>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="th">ไทย</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="login" data-i18n="launchAtLogin"></label>
+        <input type="checkbox" switch id="login" />
+      </div>
+    </div>
+
+    <h3 class="section-title" data-i18n="pages"></h3>
+    <div id="pages-editor"></div>
+    <div class="add-row">
+      <button class="add-button" id="add-page"></button>
+    </div>
+    <p class="hint" data-i18n="pagesHint"></p>
+
+    <h3 class="section-title" data-i18n="notch"></h3>
+    <div class="group">
+      <div class="row">
+        <span data-i18n="openWith"></span>
+        <div class="seg" id="open-trigger">
+          <button data-value="hover" data-i18n="hover"></button><button data-value="click" data-i18n="click"></button>
+        </div>
+      </div>
+      <div class="row" id="delay-row">
+        <label for="hover-delay" data-i18n="hoverDelay"></label>
+        <div class="slider"><input type="range" id="hover-delay" min="0" max="800" step="20" /><output></output></div>
+      </div>
+      <div class="row">
+        <label for="display" data-i18n="showOn"></label>
+        <select id="display">
+          <option value="notch" data-i18n="display_notch"></option>
+          <option value="main" data-i18n="display_main"></option>
+          <option value="cursor" data-i18n="display_cursor"></option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="haptics" data-i18n="haptics"></label>
+        <input type="checkbox" switch id="haptics" />
+      </div>
+      <div class="row">
+        <label for="full-screen" data-i18n="fullScreen"></label>
+        <input type="checkbox" switch id="full-screen" />
+      </div>
+    </div>
+    <p class="hint" data-i18n="notchHint"></p>
+
+    <h3 class="section-title" data-i18n="drawnNotch"></h3>
+    <div class="group">
+      <div class="row">
+        <span data-i18n="drawnShows"></span>
+        <div class="chips" id="drawn-items">
+          <button data-value="clock" data-i18n="item_clock"></button><button data-value="date" data-i18n="item_date"></button><button data-value="now_playing" data-i18n="item_now_playing"></button><button data-value="battery" data-i18n="item_battery"></button><button data-value="cpu" data-i18n="item_cpu"></button><button data-value="memory" data-i18n="item_memory"></button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="drawn-visibility" data-i18n="drawnVisibility"></label>
+        <select id="drawn-visibility">
+          <option value="always" data-i18n="visibility_always"></option>
+          <option value="until_activity" data-i18n="visibility_until_activity"></option>
+          <option value="on_hover" data-i18n="visibility_on_hover"></option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="fake-width" data-i18n="fakeWidth"></label>
+        <div class="slider"><input type="range" id="fake-width" min="120" max="320" step="5" /><output></output></div>
+      </div>
+    </div>
+    <p class="hint" data-i18n="drawnHint"></p>
+
+    <h3 class="section-title" data-i18n="nowPlaying"></h3>
+    <div class="group">
+      <div class="row">
+        <label for="now-playing" data-i18n="showNowPlaying"></label>
+        <input type="checkbox" switch id="now-playing" />
+      </div>
+      <div class="row">
+        <label for="media-wings" data-i18n="mediaWings"></label>
+        <input type="checkbox" switch id="media-wings" />
+      </div>
+      <div class="row">
+        <label for="title-scroll" data-i18n="titleScroll"></label>
+        <select id="title-scroll">
+          <option value="loop" data-i18n="scroll_loop"></option>
+          <option value="bounce" data-i18n="scroll_bounce"></option>
+          <option value="still" data-i18n="scroll_still"></option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="artwork-lookup" data-i18n="artworkLookup"></label>
+        <input type="checkbox" switch id="artwork-lookup" />
+      </div>
+    </div>
+    <p class="hint" data-i18n="nowPlayingHint"></p>
+
+    <h3 class="section-title" data-i18n="liveActivities"></h3>
+    <div class="group">
+      <div class="row">
+        <label for="replace-hud" data-i18n="replaceHud"></label>
+        <input type="checkbox" switch id="replace-hud" />
+      </div>
+      <div class="row">
+        <label for="battery-alerts" data-i18n="batteryAlerts"></label>
+        <input type="checkbox" switch id="battery-alerts" />
+      </div>
+      <div class="row">
+        <label for="bluetooth-alerts" data-i18n="bluetoothAlerts"></label>
+        <input type="checkbox" switch id="bluetooth-alerts" />
+      </div>
+    </div>
+    <p class="hint" data-i18n="replaceHudHint"></p>
+
+    <h3 class="section-title" data-i18n="widgetOptions"></h3>
+    <div class="group">
+      <div class="row">
+        <label for="open-on-drag" data-i18n="openOnDrag"></label>
+        <input type="checkbox" switch id="open-on-drag" />
+      </div>
+      <div class="row">
+        <label for="timer-minutes" data-i18n="timerMinutes"></label>
+        <div class="slider"><input type="range" id="timer-minutes" min="1" max="120" step="1" /><output></output></div>
+      </div>
+    </div>
+    <div class="group" style="margin-top:10px">
+      <div class="row">
+        <label for="fahrenheit" data-i18n="fahrenheit"></label>
+        <input type="checkbox" switch id="fahrenheit" />
+      </div>
+    </div>
+    <p class="hint"><span data-i18n="widgetOptionsHint"></span> <span data-i18n="widgetPrivacyHint"></span></p>
+
+    <h3 class="section-title" data-i18n="backup"></h3>
+    <div class="group">
+      <div class="row">
+        <span data-i18n="backupLabel"></span>
+        <div class="row-buttons">
+          <button class="button" id="import" data-i18n="import"></button>
+          <button class="button" id="export" data-i18n="export"></button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" data-i18n="backupHint"></p>
+
+    <div class="footer"><button class="button" id="reset" data-i18n="reset"></button></div>
+  </main>
+  <div id="toast"></div>
+
+  <!-- Shared state first, then each part of the window, and the rest of the settings last. -->
+  <script src="js/state.js"></script>
+  <script src="js/permissions.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/preview.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/drag.js"></script>
+  <script src="js/widget-settings.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/apps.js"></script>
+</body>
+</html>

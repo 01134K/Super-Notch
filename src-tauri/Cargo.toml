@@ -1,0 +1,21 @@
+[package]
+name = "super-notch"
+description = "Super-Notch — media, files, live activities and tools in the MacBook notch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+super-notch-core = { path = "../crates/core" }
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+drag = "2"
+objc2 = "0.6"
+super-notch-macos = { path = "../crates/platform-macos" }

@@ -1,0 +1,25 @@
+/* Codex: a cool card; one ring per limit (the short one and the weekly one). */
+.ai-usage.codex { display: flex; flex-direction: column; gap: 6px; background: linear-gradient(160deg, rgba(122, 167, 255, 0.2), var(--card) 65%); }
+.ai-usage.codex .ai-head { color: #a9c4ff; }
+.ai-usage.codex .ai-head { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; }
+.ai-usage.codex .ai-head .as-of { margin-left: auto; font-size: 10px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-usage.codex .ai-head .as-of + .plan { margin-left: 4px; }
+.ai-usage.codex .ai-head .plan { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); color: var(--fg); text-transform: capitalize; }
+.ai-usage.codex .ai-body { flex: 1; min-height: 0; display: flex; gap: 14px; align-items: center; }
+.ai-usage.codex .ai-body.limits { justify-content: space-around; }
+.ai-usage.codex .limit { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ai-usage.codex .ring { width: 58px; height: 58px; }
+.ai-usage.codex .ring > span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ai-usage.codex .figures { min-width: 0; }
+.ai-usage.codex .label { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-usage.codex .reset { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.ai-usage.codex[data-size="s"] .limit { flex-direction: column; text-align: center; gap: 6px; }
+/* One slot: a smaller ring, and the "as of" time only on hover (title). */
+.ai-usage.codex[data-size="s"] .ring { width: 50px; height: 50px; }
+.ai-usage.codex[data-size="s"] .reset { justify-content: center; }
+/* Two limits side by side: the ring, then what it is and when it resets. */
+.ai-usage.codex .limit.stacked { flex: 1; flex-direction: column; gap: 4px; text-align: center; }
+.ai-usage.codex .limit.stacked .ring { width: 54px; height: 54px; }
+.ai-usage.codex .limit.stacked .label { max-width: 100%; }
+.ai-usage.codex .limit.stacked .when { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+.ai-usage.codex .limit.stacked .when b { color: var(--fg); font-weight: 600; }

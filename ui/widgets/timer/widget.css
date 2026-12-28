@@ -1,0 +1,41 @@
+/* Tools */
+.timer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.timer > * { flex: none; }
+/* The time and its buttons share a row, so it all fits a short card. */
+.timer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.timer-row .clock { min-width: 0; }
+.timer-buttons { display: flex; gap: 6px; flex: none; }
+.round { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); font-size: 11px; font-weight: 700; }
+.round:hover { background: rgba(255, 255, 255, 0.2); }
+.round:active { transform: scale(0.94); }
+.round.go { background: var(--orange); color: #000; transition: opacity 0.15s; }
+.round:disabled { opacity: 0.3; pointer-events: none; }
+.clock { font-size: 32px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; color: var(--orange); }
+.timer-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.timer-track > div { height: 100%; background: var(--orange); border-radius: 2px; transition: width 1s linear; }
+/* Timer ruler: a tick every minute, a long one every 5, numbers every 15. */
+.ruler {
+  position: relative; height: 32px; overflow: hidden; cursor: ew-resize; touch-action: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+}
+.ruler-strip {
+  position: absolute; top: 0; left: 50%; height: 100%; width: calc(var(--max) * var(--px) + 2px);
+  background:
+    repeating-linear-gradient(to right, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 1.5px calc(var(--px) * 5)) top left / 100% 14px no-repeat,
+    repeating-linear-gradient(to right, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px var(--px)) top left / 100% 8px no-repeat;
+  will-change: transform;
+}
+.ruler-strip.snap { transition: transform 0.2s var(--ease); }
+.ruler-strip span {
+  position: absolute; top: 18px; transform: translateX(-50%); font-size: 9px; line-height: 12px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ruler-needle { position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 16px; border-radius: 1px; background: var(--orange); }
+/* Timer: warm orange; on its own slot, a ring that empties. */
+.timer { background: linear-gradient(160deg, rgba(255, 157, 0, 0.2), var(--card) 65%); }
+.timer .heading { color: var(--orange); }
+.timer-ring { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* Timer, 1 slot: a smaller time, the buttons under it when running. */
+.timer[data-size="s"] .clock { font-size: 26px; }
+.timer[data-size="s"] .timer-row { flex-wrap: wrap; row-gap: 8px; }
+.timer[data-size] .ring .clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; font-weight: 400; }

@@ -1,0 +1,16 @@
+/* Clipboard: notes on a violet card; click one to copy it again. */
+.clipboard { display: flex; flex-direction: column; gap: 6px; background: linear-gradient(160deg, rgba(191, 90, 242, 0.18), var(--card) 65%); }
+.clipboard .top { display: flex; justify-content: space-between; align-items: center; }
+.clipboard .heading { color: #d59cff; }
+.clipboard .clear { color: var(--muted); font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; }
+.clipboard .clear:hover { background: var(--faint); color: var(--fg); }
+.clips { flex: 1; min-height: 0; display: grid; grid-auto-rows: min-content; gap: 4px; overflow-y: auto; }
+.clips { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); }
+.clips::-webkit-scrollbar { display: none; }
+.clip-item { text-align: left; font-size: 11.5px; line-height: 1.3; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); min-width: 0; }
+.clip-item span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; word-break: break-all; }
+.clip-item:hover { background: rgba(255, 255, 255, 0.14); }
+.clip-item.copied { background: rgba(191, 90, 242, 0.45); }
+.clipboard[data-size="m"] .clips { grid-template-columns: 1fr 1fr; }
+.clipboard[data-size="l"] .clips { grid-template-columns: 1fr 1fr 1fr; }
+.clipboard:not([data-size="s"]) .clip-item span { -webkit-line-clamp: 2; }

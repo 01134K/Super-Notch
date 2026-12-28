@@ -1,0 +1,18 @@
+/target
+/src-tauri/target
+/src-tauri/gen
+node_modules
+.DS_Store
+
+# docs/ holds working files (plan, design notes, logo drafts) that stay
+# local; only the widget guide and the images the READMEs show are tracked.
+/docs/*
+!/docs/WIDGETS.md
+!/docs/assets/
+/docs/assets/*
+!/docs/assets/logo.svg
+!/docs/assets/cover.png
+
+# Signing identities must never be committed.
+*.p12
+APPLE_CERTIFICATE*.txt

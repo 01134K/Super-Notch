@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light dark;
+  --fg: rgba(0, 0, 0, 0.85);
+  --muted: rgba(0, 0, 0, 0.5);
+  --separator: rgba(0, 0, 0, 0.1);
+  --pane: rgba(246, 246, 246, 0.75);
+  --group: rgba(255, 255, 255, 0.7);
+  --control: rgba(0, 0, 0, 0.06);
+  --accent: #007aff;
+  --ok: #28a745;
+  --warn: #e08600;
+  --menu-bg: rgba(246, 246, 246, 0.92);
+}
+@supports (color: AccentColor) { :root { --accent: AccentColor; } }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: rgba(255, 255, 255, 0.88);
+    --muted: rgba(255, 255, 255, 0.5);
+    --separator: rgba(255, 255, 255, 0.1);
+    --pane: rgba(36, 36, 38, 0.75);
+    --group: rgba(255, 255, 255, 0.055);
+    --control: rgba(255, 255, 255, 0.1);
+    --ok: #32d74b;
+    --warn: #ffb340;
+    --menu-bg: rgba(44, 44, 46, 0.92);
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: transparent; }
+body {
+  display: flex; color: var(--fg); overflow: hidden;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Thonburi, sans-serif;
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+[hidden] { display: none !important; }
+.drag { position: fixed; inset: 0 0 auto 0; height: 52px; z-index: 10; }
+
+/* ---- Left: preview (sidebar material shows through) ---- */
+aside {
+  width: 44%; min-width: 350px; padding: 56px 24px 20px; display: flex; flex-direction: column; gap: 18px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 44px; height: 44px; }
+.brand h1 { font-size: 15px; font-weight: 600; margin: 0; }
+.muted { color: var(--muted); }
+.live { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; }
+.live h2, .section-title { font-size: 13px; font-weight: 600; margin: 0; }
+.caption { text-align: center; font-size: 12px; }
+
+/* A miniature screen with the notch at a third of real size. */
+.screen {
+  position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(160deg, #ffcf3f 0%, #ff9d00 45%, #ff6a3d 100%);
+  box-shadow: 0 0 0 1px var(--separator), 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+.menubar {
+  height: 12px; background: rgba(255, 255, 255, 0.35); backdrop-filter: blur(6px);
+  display: flex; justify-content: space-between; padding: 0 8px; align-items: center;
+}
+.menubar span { display: block; height: 3px; width: 46px; border-radius: 2px; background: rgba(0, 0, 0, 0.35); }
+/* The open notch drawn at its real size in points, then scaled as one
+   piece to fit (see fitScaled), so it keeps its proportions at any
+   window size. */
+.mini {
+  position: absolute; top: 0; left: 50%; height: 204px; transform-origin: top center;
+  transform: translateX(-50%) scale(var(--k, 0.5)); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #000; border-radius: 0 0 26px 26px; color: #fff; display: flex; flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.mini-head { height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.mini-tabs { display: flex; gap: 2px; min-width: 0; max-width: 40%; overflow: hidden; }
+.mini-tab {
+  display: flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 99px; border: 0;
+  background: none; color: rgba(255, 255, 255, 0.55); font: 600 13px -apple-system, Thonburi, sans-serif; white-space: nowrap;
+}
+.mini-tab.on { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.mini-tab:not(.on) span { display: none; }
+.mini-status { display: flex; gap: 10px; align-items: center; color: rgba(255, 255, 255, 0.55); }
+.mini-widget { flex: none; }
+.mini-body { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 12px; padding: 8px 18px 16px; }
+.mini-empty { flex: 1; display: grid; place-items: center; font-size: 13px; color: rgba(255, 255, 255, 0.45); text-align: center; }

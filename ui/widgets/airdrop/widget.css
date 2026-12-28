@@ -1,0 +1,15 @@
+/* AirDrop */
+.airdrop-zone {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  border: 1.5px dashed rgba(255, 255, 255, 0.22); background: none; color: var(--muted); transition: 0.15s;
+}
+.airdrop-zone svg { color: #0a84ff; }
+.airdrop-zone.hover { border-color: #0a84ff; background: rgba(10, 132, 255, 0.12); color: var(--fg); }
+/* AirDrop: blue, with the waves in a blue disc. */
+.airdrop-zone {
+  border: 0; color: rgba(255, 255, 255, 0.7);
+  background: radial-gradient(circle at 50% 30%, rgba(10, 132, 255, 0.42), rgba(10, 132, 255, 0.1) 70%);
+}
+.airdrop-zone .disc { width: 44px; height: 44px; border-radius: 50%; background: #0a84ff; display: grid; place-items: center; }
+.airdrop-zone .disc svg { color: #fff; }
+.airdrop-zone.hover { background: radial-gradient(circle at 50% 30%, rgba(10, 132, 255, 0.65), rgba(10, 132, 255, 0.2) 75%); }

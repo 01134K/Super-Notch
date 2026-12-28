@@ -1,0 +1,157 @@
+:root {
+  /* Set from the payload. */
+  --notch-w: 185px;
+  --notch-h: 32px;
+  --closed-h: 32px;
+  --open-w: 640px;
+  --open-h: 204px;
+  /* Eases in and out gently: no jump at the start, no overshoot at the
+     end (both look jittery in a web view). */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body {
+  font: 12px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Thonburi, sans-serif;
+  color: var(--fg); -webkit-user-select: none; user-select: none; cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- The black shape ------------------------------------------------ */
+#shape {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: var(--notch-w); height: var(--closed-h); background: #000;
+  border-radius: 0 0 10px 10px;
+  transition: width 0.3s var(--ease), height 0.3s var(--ease), border-radius 0.3s var(--ease), opacity 0.12s;
+  /* Fixed size: a custom property cannot animate, so changing it mid-way jumps. */
+  --ear: 10px;
+}
+/* Concave corners where the shape meets the top of the screen. */
+#shape::before, #shape::after {
+  content: ""; position: absolute; top: 0; width: var(--ear); height: var(--ear);
+}
+#shape::before { left: calc(-1 * var(--ear) + 0.5px); background: radial-gradient(circle at 0 100%, transparent calc(var(--ear) - 0.5px), #000 var(--ear)); }
+#shape::after { right: calc(-1 * var(--ear) + 0.5px); background: radial-gradient(circle at 100% 100%, transparent calc(var(--ear) - 0.5px), #000 var(--ear)); }
+body.open #shape {
+  width: var(--open-w); height: var(--open-h); border-radius: 0 0 26px 26px;
+}
+/* Idle over a camera notch: draw nothing, the hardware notch is black
+   anyway. Then nothing can slide in with another Space, and wings grow
+   out from the notch's exact size, as if from behind it. */
+body.bare #shape { opacity: 0; }
+/* A drawn notch hidden while idle: no shape, no ears. */
+body.flat:not(.open) #shape::before, body.flat:not(.open) #shape::after, body.flat:not(.open) #cap { opacity: 0; }
+/* Tucking away (Mission Control, switching Spaces): behind a camera notch
+   the wings pull back in quickly and grow out again from behind it; a
+   drawn notch's window slides away natively (see notch.rs). */
+body.away #shape { transition-duration: 0.15s; }
+/* Black that continues above the shape (past the top of the screen), so
+   sliding in or out never shows a gap between it and the screen edge. */
+#cap {
+  position: absolute; bottom: calc(100% - 1px); left: 0; right: 0;
+  height: 60px; background: #000;
+}
+body.closing #shape { transition-duration: 0.3s; }
+.clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+
+/* ---- Closed: wings beside the camera -------------------------------- */
+.wings {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 calc(var(--notch-h) * 0.28); transition: opacity 0.2s;
+}
+body.open .wings { opacity: 0; }
+.wing { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; animation: pop 0.3s var(--ease); }
+.wing.right { justify-content: flex-end; }
+.wing .label { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wing .value { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Only opacity and transform: both run on the GPU (a blur filter does not). */
+@keyframes pop { from { opacity: 0; } }
+/* Long titles (title_scroll): cut off with "…", scroll round like a
+   ticker, or scroll to the end and back. Two masks fade the edges: the
+   right one always, the left one only while the text moves (it slides in
+   and out in step with the text), so letters fade away as they leave but
+   the first ones are clear while it rests. */
+.marquee { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.marquee.scrolling {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px), linear-gradient(to right, #000 calc(100% - 14px), transparent);
+  -webkit-mask-size: calc(100% + 14px) 100%, 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: -14px 0, 0 0;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.marquee.scrolling > span { display: inline-block; }
+.marquee.loop { animation: fade-loop var(--duration) linear infinite; }
+.marquee.loop > span { animation: marquee-loop var(--duration) linear infinite; }
+.marquee.loop > span::after { content: attr(data-copy); padding-left: 48px; }
+.marquee.bounce { animation: fade-bounce var(--duration) ease-in-out infinite alternate; }
+.marquee.bounce > span { animation: marquee-bounce var(--duration) ease-in-out infinite alternate; }
+@keyframes marquee-loop { 0%, 22% { transform: translateX(0); } 100% { transform: translateX(var(--shift)); } }
+@keyframes marquee-bounce { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
+@keyframes fade-loop {
+  0%, 22% { -webkit-mask-position: -14px 0, 0 0; }
+  26%, 94% { -webkit-mask-position: 0 0, 0 0; }
+  100% { -webkit-mask-position: -14px 0, 0 0; }
+}
+@keyframes fade-bounce {
+  0%, 18% { -webkit-mask-position: -14px 0, 0 0; }
+  23%, 100% { -webkit-mask-position: 0 0, 0 0; }
+}
+
+/* Drawn notch: items side by side across the whole pill. */
+.idle { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; height: 100%; animation: pop 0.3s var(--ease); }
+.item { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.item svg { color: var(--muted); flex: none; }
+.item-now-playing .label { max-width: 130px; font-weight: 500; }
+.item .muted-label { color: var(--muted); font-weight: 600; font-size: 11px; }
+.media-title { max-width: 150px; font-weight: 500; }
+.art-mini { height: calc(var(--notch-h) - 10px); aspect-ratio: 1; border-radius: 6px; object-fit: cover; background: var(--faint); }
+.bars { display: flex; align-items: center; gap: 2px; height: 14px; }
+.bars span { width: 3px; height: 100%; border-radius: 2px; background: var(--bars, var(--yellow)); transform-origin: center; animation: bounce 0.9s ease-in-out infinite; }
+.bars span:nth-child(2) { animation-delay: -0.3s; animation-duration: 0.75s; }
+.bars span:nth-child(3) { animation-delay: -0.55s; animation-duration: 1.05s; }
+.bars span:nth-child(4) { animation-delay: -0.15s; animation-duration: 0.85s; }
+.bars.paused span { animation-play-state: paused; transform: scaleY(0.3); }
+@keyframes bounce { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.art-mini.app-icon { background: none; border-radius: 0; }
+.level { width: 56px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.level > div { height: 100%; background: #fff; border-radius: 3px; transition: width 0.12s; }
+
+/* ---- Open: the panel ------------------------------------------------ */
+.panel {
+  position: absolute; top: 0; left: 50%; width: var(--open-w); height: var(--open-h);
+  transform: translateX(-50%); display: flex; flex-direction: column;
+  opacity: 0; transition: opacity 0.15s; pointer-events: none;
+}
+body.open .panel { opacity: 1; transition: opacity 0.25s 0.1s; pointer-events: auto; }
+header {
+  height: var(--notch-h); flex: none; display: grid; align-items: center;
+  grid-template-columns: 1fr var(--notch-w) 1fr; padding: 0 18px;
+}
+.tabs, .status { display: flex; align-items: center; gap: 2px; }
+.status { justify-content: flex-end; gap: 10px; }
+.tab {
+  display: flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 999px;
+  color: var(--muted); font-weight: 600; transition: 0.15s;
+}
+.tab.on { background: rgba(255, 255, 255, 0.14); color: var(--fg); }
+/* Only the current tab spells out its name, so all fit beside the camera. */
+.tab span:not(.badge) { white-space: nowrap; }
+.tab:not(.on) span:not(.badge) { display: none; }
+.tab:not(.on) { padding: 3px 7px; }
+.tab:active, .icon-button:active, .control:active { transform: scale(0.94); }
+.badge { font-size: 10px; min-width: 15px; padding: 0 4px; border-radius: 8px; background: var(--yellow); color: #000; text-align: center; }
+.battery { display: flex; align-items: center; gap: 4px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+.battery.charging { color: var(--green); }
+.battery.low { color: var(--red); }
+.icon-button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
+.icon-button:hover { background: var(--faint); color: var(--fg); }
+main { flex: 1; min-height: 0; padding: 8px 18px 16px; position: relative; }
+/* A page is --slots slots wide; a widget takes --n of them, and a page
+   not filled up is centered. */
+section { position: absolute; inset: 8px 18px 16px; display: flex; justify-content: center; gap: var(--gap); animation: fade 0.25s; --gap: 12px; }
+section > * {
+  flex: none !important; min-width: 0; overflow: hidden;
+  width: calc((100% - (var(--slots) - 1) * var(--gap)) / var(--slots) * var(--n) + (var(--n) - 1) * var(--gap));
+}
+@keyframes fade { from { opacity: 0; transform: translateY(-3px); } }

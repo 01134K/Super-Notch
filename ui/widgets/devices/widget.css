@@ -1,0 +1,13 @@
+/* Devices: battery rings, or rows when there is one slot. */
+.devices { display: flex; flex-direction: column; justify-content: center; gap: 8px; background: linear-gradient(160deg, rgba(50, 215, 75, 0.14), var(--card) 65%); }
+.dev-row { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; font-size: 12px; }
+.dev-row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-row .pct { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11.5px; }
+.dev-row .meter { grid-column: 2 / -1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); margin-top: -4px; }
+.dev-row .meter > div { height: 100%; border-radius: 2px; background: var(--green); }
+.dev-row .meter > div.low { background: var(--red); }
+.rings { display: flex; justify-content: space-around; align-items: center; }
+.dev-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; width: 78px; text-align: center; }
+.dev-ring .ring { width: 62px; height: 62px; }
+.dev-ring .ring > span { position: absolute; inset: 0; display: grid; place-items: center; }
+.dev-ring .name { color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,0 +1,11 @@
+[package]
+name = "super-notch-media"
+description = "Now Playing reader for Super-Notch, loaded by /usr/bin/perl (see src/lib.rs)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# No dependencies on purpose: src-tauri/build.rs compiles this file with plain
+# rustc for both architectures and embeds the result in the app.
+[lib]
+crate-type = ["cdylib"]

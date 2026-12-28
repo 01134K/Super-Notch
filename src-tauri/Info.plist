@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Menu bar only: no Dock icon, no app menu -->
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>Super-Notch shows your upcoming events in the notch.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Super-Notch shows your upcoming events in the notch.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Super-Notch shows when AirPods and other Bluetooth devices connect, with their battery level.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>The Mirror widget shows your camera in the notch, only while you look at it.</string>
+</dict>
+</plist>
