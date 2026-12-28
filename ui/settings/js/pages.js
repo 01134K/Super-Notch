@@ -26,7 +26,7 @@ function renderPages() {
     return `<div class="group page" data-i="${i}">
       <div class="page-head">
         <span class="grip ${i === 0 ? "locked" : ""}" title="${t("dragToReorder")}">${icon('<path fill="currentColor" d="M9 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM18 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>', 14)}</span>
-        ${icon(pageIcon(pages, i), 16)}
+        <button class="page-icon" data-icon title="${t("pageIcon")}">${icon(pageIcon(pages, i), 16)}</button>
         <input value="${esc(page.name)}" placeholder="${placeholder}" maxlength="24" data-name spellcheck="false">
         <div class="seg" title="${t("pageSlots")}">${[0, 3, 4].map((n) => `<button data-slots="${n}" class="${n === (page.slots ?? 0) ? "on" : ""}">${t("slots_" + (n || "auto"))}</button>`).join("")}</div>
         <button class="icon-btn" data-move="-1" ${i <= 1 ? "disabled" : ""} title="${t("moveLeft")}">${icon('<path ' + STROKE + ' d="M14.5 6l-6 6 6 6"/>', 14)}</button>
@@ -42,6 +42,10 @@ function renderPages() {
     const i = Number(el.dataset.i), page = pages[i];
     el.addEventListener("pointerenter", () => { if (previewPage !== i) { previewPage = i; renderPreview(); } });
     el.querySelector("[data-name]").addEventListener("change", (e) => { page.name = e.target.value; savePages(); });
+    el.querySelector("[data-icon]").addEventListener("click", (e) => {
+      const auto = pageIcon(pages.map((p, j) => (j === i ? { ...p, icon: "" } : p)), i);
+      openIconPicker(e.currentTarget, page.icon ?? "", auto, (name) => { page.icon = name; previewPage = i; savePages(); });
+    });
     // Widgets on other pages are offered too; picking one moves it here,
     // unless it is one that can be placed again.
     for (const b of el.querySelectorAll("[data-add]")) {

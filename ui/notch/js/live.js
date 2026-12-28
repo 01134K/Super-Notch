@@ -44,7 +44,12 @@ function artworkSrc() {
   return (playing.appIcon = appIcons[bundle]);
 }
 
-setInterval(() => { for (const el of document.querySelectorAll('#pages [data-widget="now_playing"]')) tickSong(el, DATA); }, 500);
+/** Moves the seek bars on, while they can be seen. */
+function tickSongs() {
+  if (!state?.open) return;
+  for (const el of document.querySelectorAll('#pages [data-widget="now_playing"]')) tickSong(el, DATA);
+}
+setInterval(tickSongs, 500);
 
 // Tint the level meter and the artwork's glow with the artwork's color.
 let glowFor = null;

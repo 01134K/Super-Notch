@@ -62,6 +62,30 @@ function openMenu(anchor, items, onPick, { search = false } = {}) {
   return menu;
 }
 
+/**
+ * Opens a grid of icons under `anchor` for a page's tab: "Automatic"
+ * (showing `auto`, the icon it would get) and PAGE_ICONS. `onPick` gets the
+ * name chosen, or "" for automatic.
+ */
+function openIconPicker(anchor, current, auto, onPick) {
+  closeMenu();
+  const menu = document.createElement("div");
+  menu.className = "menu icon-picker";
+  const cell = (name, title) => `<button class="${name === current ? "on" : ""}" data-icon="${name}" title="${esc(title)}">${icon(name || auto, 18)}</button>`;
+  menu.innerHTML = `<button class="menu-item ${current ? "" : "active"}" data-icon=""><span class="menu-icon">${icon(auto, 16)}</span>
+      <span class="menu-label">${t("iconAuto")}</span></button><div class="menu-sep"></div>
+    <div class="icon-grid">${PAGE_ICONS.map((n) => cell(n, n.replace("_", " "))).join("")}</div>`;
+  document.body.append(menu);
+  for (const b of menu.querySelectorAll("[data-icon]")) {
+    b.addEventListener("click", () => { closeMenu(); onPick(b.dataset.icon); });
+  }
+  const r = anchor.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - m.width - 8)) + "px";
+  menu.style.top = (r.bottom + 4 + m.height > innerHeight - 8 ? Math.max(8, r.top - 4 - m.height) : r.bottom + 4) + "px";
+  openedMenu = menu;
+  return menu;
+}
+
 function closeMenu() {
   openedMenu?.remove();
   openedMenu = null;

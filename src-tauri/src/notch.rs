@@ -17,7 +17,14 @@ use super_notch_core::{
     geometry::window_frame, Activities, ClosedView, Config, DisplayChoice, DrawnVisibility, Hover, HoverEvent, HoverInput,
     IdleItem, NotchSize, Peek, Rect, Shape, Widget,
 };
-use super_notch_macos::{haptics, input, media_keys, screens::Screen, spaces::{self, FullScreen}, swipes, window};
+use super_notch_macos::{
+    haptics, input,
+    media_keys::{self, SpaceKey},
+    screens::Screen,
+    spaces::{self, FullScreen},
+    swipes::{self, Swipe},
+    window,
+};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::{config_store, live, media, on_main, timer};
@@ -33,10 +40,21 @@ const SCREEN_CHECK: Duration = Duration::from_secs(2);
 /// while a display shows a full-screen app, to follow its menu bar closely.
 const MISSION_CONTROL_CHECK: Duration = Duration::from_millis(200);
 const FULL_SCREEN_CHECK: Duration = Duration::from_millis(50);
+/// While nothing shows (the camera notch hides an idle shape) and the pointer
+/// is far away, hiding for Mission Control would change nothing, so it is
+/// looked for less often. It is looked for again at once when that ends.
+const QUIET_CHECK: Duration = Duration::from_secs(1);
 /// A Space shortcut or swipe tucks the notch away until the switch is done
 /// (each swipe event extends it); this brings it back if no switch follows
-/// (e.g. already on the last Space, or a swipe let go of halfway).
-const SPACE_KEY_TUCK: Duration = Duration::from_millis(900);
+/// (e.g. already on the last Space, or a swipe let go of halfway). macOS
+/// says the Space changed only once its slide is over, about 1.1 s after a
+/// shortcut, so this has to be longer than that: shorter, the notch came
+/// back mid-slide and hid again when the switch was announced.
+const SPACE_KEY_TUCK: Duration = Duration::from_millis(1500);
+/// A Mission Control shortcut or swipe tucks the notch away at once, before
+/// the overview shows; once it does, the overview keeps it away. This
+/// brings it back if none opens (e.g. the swipe was let go of).
+const OVERVIEW_TUCK: Duration = Duration::from_millis(1000);
 /// After the Space changed, the notch comes back almost at once.
 const SPACE_CHANGED_TUCK: Duration = Duration::from_millis(60);
 /// In "only when pointing" mode the drawn notch stays out this long after
@@ -93,6 +111,8 @@ struct State {
     /// Displays showing a full-screen app.
     full_screen: Vec<FullScreen>,
     mission_control_at: Option<Instant>,
+    /// Whether the last frame was quiet (see `QUIET_CHECK`).
+    quiet: bool,
     /// Tucked away until then, around a Space switch.
     tucked_until: Option<Instant>,
     /// A drawn notch shown only on hover stays out until then.
@@ -121,6 +141,7 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
         mission_control: false,
         full_screen: Vec::new(),
         mission_control_at: None,
+        quiet: false,
         tucked_until: None,
         revealed_until: None,
         held_width: None,
@@ -203,6 +224,15 @@ fn tuck(duration: Duration) {
     state().tucked_until = Some(Instant::now() + duration);
 }
 
+/// Tucks the notch away for Mission Control about to open. Not while it is
+/// open: then the gesture closes it, and the notch comes back as it goes.
+fn tuck_for_overview() {
+    let mut s = state();
+    if !s.mission_control {
+        s.tucked_until = Some(Instant::now() + OVERVIEW_TUCK);
+    }
+}
+
 pub fn init(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -214,8 +244,14 @@ pub fn init(app: &AppHandle) {
         }
         spaces::on_space_change(|| tuck(SPACE_CHANGED_TUCK), mtm);
     });
-    media_keys::on_space_key(|| tuck(SPACE_KEY_TUCK));
-    if let Err(e) = swipes::start(|| tuck(SPACE_KEY_TUCK)) {
+    media_keys::on_space_key(|key| match key {
+        SpaceKey::Switch => tuck(SPACE_KEY_TUCK),
+        SpaceKey::Overview => tuck_for_overview(),
+    });
+    if let Err(e) = swipes::start(|swipe| match swipe {
+        Swipe::Sideways => tuck(SPACE_KEY_TUCK),
+        Swipe::Vertical => tuck_for_overview(),
+    }) {
         eprintln!("swipes: {e}");
     }
     let app = app.clone();
@@ -255,7 +291,13 @@ fn tick(app: &AppHandle) -> bool {
 
     let check_mission_control = {
         let s = state();
-        let every = if s.full_screen.is_empty() { MISSION_CONTROL_CHECK } else { FULL_SCREEN_CHECK };
+        let every = if !s.full_screen.is_empty() {
+            FULL_SCREEN_CHECK
+        } else if s.quiet {
+            QUIET_CHECK
+        } else {
+            MISSION_CONTROL_CHECK
+        };
         s.mission_control_at.is_none_or(|t| now.duration_since(t) >= every)
     };
     if check_mission_control {
@@ -348,7 +390,7 @@ fn tick(app: &AppHandle) -> bool {
         };
         // As wide as the page on show; switching to a page of another width
         // animates the shape (see ui/notch).
-        let expanded = Shape::open(notch, config.pages.get(s.tab).map_or(3, |p| p.width()));
+        let expanded = Shape::open(notch, config.pages.get(s.tab).map_or(3, |p| p.width()), config.open_scale());
         let closed_rect = closed.on(screen.frame);
         let open_rect = expanded.on(screen.frame);
         if !s.hover.is_open() || open_rect.contains(cursor.0, cursor.1) {
@@ -400,7 +442,7 @@ fn tick(app: &AppHandle) -> bool {
             Some(HoverEvent::Close) | None => {}
         }
 
-        let frame = window_frame(screen.frame);
+        let frame = window_frame(screen.frame, config.open_scale());
         let lifted = Rect { y: frame.y - TUCK_LIFT, ..frame };
         if s.placed != Some(frame) {
             s.placed = Some(frame);
@@ -447,7 +489,14 @@ fn tick(app: &AppHandle) -> bool {
         // Sample quickly while tucked away too, so it comes back on time.
         // And while a full-screen app's menu bar is down, to hide with it.
         let menu_bar_down = s.full_screen.iter().any(|f| f.menu_bar.is_some());
-        hidden || menu_bar_down || s.hover.is_open() || dragging || open_rect.grown(120.0, 80.0).contains(cursor.0, cursor.1)
+        let fast = hidden || menu_bar_down || s.hover.is_open() || dragging || open_rect.grown(120.0, 80.0).contains(cursor.0, cursor.1);
+        let quiet = !fast && s.full_screen.is_empty() && s.last.as_ref().is_some_and(|p| p.has_notch && !p.open && !p.hidden && p.view == ClosedView::Idle);
+        if s.quiet && !quiet {
+            // Something may show from now on: look at once.
+            s.mission_control_at = None;
+        }
+        s.quiet = quiet;
+        fast
     };
     apply(app, effects);
     fast

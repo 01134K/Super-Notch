@@ -69,6 +69,17 @@ const ICON_PATHS = {
   stop: `<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>`,
   lock: `<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path ${STROKE} d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>`,
   none: `<path stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M7 12h10"/>`,
+  // More for page tabs (see PAGE_ICONS).
+  star: `<path ${STROKE} d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>`,
+  heart: `<path ${STROKE} d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>`,
+  briefcase: `<rect x="3.5" y="7.5" width="17" height="12" rx="2.2" ${STROKE}/><path ${STROKE} d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>`,
+  code: `<path ${STROKE} d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14"/>`,
+  book: `<path ${STROKE} d="M12 6.5c-1.8-1.3-4.5-1.8-7.5-1.5v13c3-.3 5.7.2 7.5 1.5 1.8-1.3 4.5-1.8 7.5-1.5V5c-3-.3-5.7.2-7.5 1.5zM12 6.5v13"/>`,
+  gamepad: `<path ${STROKE} d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 5.4l-.7 3.5a2.3 2.3 0 0 1-4 1l-1.7-1.9h-5l-1.7 1.9a2.3 2.3 0 0 1-4-1l-.7-3.5A4.5 4.5 0 0 1 7.5 7.5z"/>
+    <path ${STROKE} d="M8 10.3v3M6.5 11.8h3"/><circle cx="15.5" cy="11" r="1.1" fill="currentColor"/><circle cx="17.4" cy="12.9" r="1.1" fill="currentColor"/>`,
+  folder: `<path ${STROKE} d="M3.5 7.2c0-.9.8-1.7 1.7-1.7h4l2 2h7.6c.9 0 1.7.8 1.7 1.7v8.6c0 .9-.8 1.7-1.7 1.7H5.2c-.9 0-1.7-.8-1.7-1.7z"/>`,
+  flag: `<path ${STROKE} d="M5.5 20.5v-16M5.5 4.5h11l-2 4 2 4h-11"/>`,
+  chat: `<path ${STROKE} d="M6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/>`,
 };
 
 function volumeIcon(v, muted = false) {
@@ -110,9 +121,16 @@ function weatherIcon(code, day = true) {
   return "storm";
 }
 
-/** Icon of a page: Home, its only widget, or a group. */
+/** Icons a page's tab can have, as offered in Settings. */
+const PAGE_ICONS = ["home", "star", "heart", "briefcase", "code", "terminal", "book",
+  "music", "headphones", "gamepad", "folder", "tray", "apps", "calendar",
+  "timer", "cpu", "globe", "sparkle", "cloud_sun", "moon", "bolt",
+  "flag", "chat", "lock", "tools", "laptop", "clipboard", "mirror"];
+
+/** Icon of a page: the one chosen, else Home, its only widget, or a group. */
 function pageIcon(pages, i) {
   const page = pages[i];
+  if (page.icon && ICON_PATHS[page.icon]) return page.icon;
   if (i === 0) return "home";
   return page.widgets.length === 1 ? widgetIcon(page.widgets[0]) : "tools";
 }

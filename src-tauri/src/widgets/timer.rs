@@ -2,8 +2,8 @@
 
 use std::{
     process::Command,
-    sync::Mutex,
-    thread,
+    sync::{Mutex, OnceLock},
+    thread::{self, Thread},
     time::{Duration, Instant},
 };
 
@@ -17,6 +17,8 @@ const EVENT: &str = "timer";
 const DONE_SOUND: &str = "/System/Library/Sounds/Glass.aiff";
 
 static TIMER: Mutex<Timer> = Mutex::new(Timer::new());
+/// The thread that counts down; it sleeps while no timer runs.
+static TICKER: OnceLock<Thread> = OnceLock::new();
 
 fn timer() -> std::sync::MutexGuard<'static, Timer> {
     TIMER.lock().unwrap_or_else(|e| e.into_inner())
@@ -37,10 +39,16 @@ fn emit(app: &AppHandle) {
 
 pub fn init(app: &AppHandle) {
     let app = app.clone();
-    thread::spawn(move || {
+    let ticker = thread::spawn(move || {
         let mut last_second = None;
         loop {
-            thread::sleep(Duration::from_millis(200));
+            if timer().is_running() {
+                thread::sleep(Duration::from_millis(200));
+            } else {
+                // Until `update` starts or resumes one.
+                thread::park();
+                continue;
+            }
             let now = Instant::now();
             let (done, active, second) = {
                 let mut t = timer();
@@ -59,12 +67,16 @@ pub fn init(app: &AppHandle) {
             }
         }
     });
+    let _ = TICKER.set(ticker.thread().clone());
 }
 
 /// Applies `f` to the timer and tells every window.
 pub fn update(app: &AppHandle, f: impl FnOnce(&mut Timer, Instant)) -> TimerSnapshot {
     let now = Instant::now();
     f(&mut timer(), now);
+    if let Some(ticker) = TICKER.get() {
+        ticker.unpark();
+    }
     emit(app);
     snapshot()
 }

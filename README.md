@@ -73,13 +73,14 @@ Add `--purge` at the end to delete your settings too.
 - **Batteries:** the Mac and every connected Bluetooth device, with its battery, from macOS or straight from the device's Bluetooth Battery Service (most mice and keyboards have one).
 - **Claude Code and Codex:** two widgets for programmers. Claude Code shows what `/usage` shows (the current session and the current week, per model where the plan has one) with when each resets, as Claude Code keeps them, plus today's and the week's tokens; Codex shows how much of its rate limits is used and when they reset, as Codex logs them. Read from the logs both keep on the Mac (token counts and times only, never what was said); nothing is sent anywhere, and nothing is read unless the widget is placed.
 - **World clock:** the time in up to 4 cities, as a list or as clock faces.
-- **Your own pages:** out of the box the notch has one page, Home (Now Playing and Calendar). Add pages in Settings: one widget alone (the tab takes its name, e.g. "Shelf") or a group you name yourself, which can start empty. Each page is 3 or 4 slots wide (a 4-slot page widens the notch while it shows) and each widget takes 1, 2 or 3 slots, with its own look and a layout made for each size (System Stats, for one, shows bars in 1 slot and graphs when wider). Weather, World Clock and Apps can be placed more than once, each with its own settings (say, the weather in two cities). A live preview shows each page as you arrange it.
+- **Your own pages:** out of the box the notch has one page, Home (Now Playing and Calendar). Add pages in Settings: one widget alone (the tab takes its name, e.g. "Shelf") or a group you name yourself, which can start empty. Every tab can have an icon of your choice; swipe sideways with two fingers on the trackpad to go from page to page. Each page is 3 or 4 slots wide (a 4-slot page widens the notch while it shows) and each widget takes 1, 2 or 3 slots, with its own look and a layout made for each size (System Stats, for one, shows bars in 1 slot and graphs when wider). Weather, World Clock and Apps can be placed more than once, each with its own settings (say, the weather in two cities). A live preview shows each page as you arrange it.
 - **Export and import** your settings and page layout as a `.json` file, for another Mac or after a reinstall.
 - **Every display:** by default the notch follows the pointer to whichever display you use (or stays on the notch display or the main display).
   - Displays without a camera notch get a drawn one. Choose up to 3 things for it to show: clock, date, song, battery, CPU or memory. Or show it only when something new happens, or only when you point at the top of the screen.
 - **Over full-screen apps:** the notch keeps out of the way of full-screen videos and apps, coming and going with the menu bar when you point at the top of the screen (or stays hidden there, if you prefer).
 - **Settings:**
   - Open the notch by hovering or by clicking, and set the hover delay.
+  - Choose how big the open notch is: small, normal, large or larger.
   - Turn each feature on or off.
   - A light trackpad tap when the notch opens.
 - **English and Thai.**

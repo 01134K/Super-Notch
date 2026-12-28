@@ -11,6 +11,7 @@
     "windows": [
       {
         "label": "settings",
+        "create": false,
         "url": "settings/index.html",
         "title": "Super-Notch",
         "width": 900,

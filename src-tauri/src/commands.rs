@@ -102,6 +102,12 @@ pub fn show_settings(app: AppHandle) {
     crate::show_settings(&app);
 }
 
+/// The settings page saved what was waiting after its window was closed.
+#[tauri::command]
+pub fn close_settings(app: AppHandle) {
+    crate::destroy_settings(&app);
+}
+
 // ---- Notch -------------------------------------------------------------------
 
 #[tauri::command]

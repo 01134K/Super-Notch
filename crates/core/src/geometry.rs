@@ -127,12 +127,13 @@ impl Shape {
         Self { width: notch.width.max(content + 2.0 * DRAWN_PADDING), height: notch.height }
     }
 
-    /// The open shape, for a page `slots` wide.
-    pub fn open(notch: NotchSize, slots: u8) -> Self {
-        let width = OPEN_WIDTH + (slots.max(3) - 3) as f64 * SLOT_STEP;
+    /// The open shape, for a page `slots` wide, at `scale` times the
+    /// normal size. The camera row stays the notch's height.
+    pub fn open(notch: NotchSize, slots: u8, scale: f64) -> Self {
+        let width = (OPEN_WIDTH + (slots.max(3) - 3) as f64 * SLOT_STEP) * scale;
         Self {
             width: width.round().max(notch.width + 360.0),
-            height: notch.height + OPEN_BODY_HEIGHT,
+            height: (notch.height + OPEN_BODY_HEIGHT * scale).round(),
         }
     }
 
@@ -142,9 +143,11 @@ impl Shape {
     }
 }
 
-/// Where the window goes on a screen whose frame is `screen`.
-pub fn window_frame(screen: Rect) -> Rect {
-    Rect::new(screen.x + (screen.width - WINDOW_WIDTH) / 2.0, screen.y, WINDOW_WIDTH, WINDOW_HEIGHT)
+/// Where the window goes on a screen whose frame is `screen`, with room for
+/// the open notch at `scale` times the normal size.
+pub fn window_frame(screen: Rect, scale: f64) -> Rect {
+    let (width, height) = ((WINDOW_WIDTH * scale.max(1.0)).round(), (WINDOW_HEIGHT * scale.max(1.0)).round());
+    Rect::new(screen.x + (screen.width - width) / 2.0, screen.y, width, height)
 }
 
 #[cfg(test)]
@@ -164,12 +167,19 @@ mod tests {
         let notch = Shape::closed(n, &ClosedView::Idle).on(screen);
         let media = Shape::closed(n, &ClosedView::Media).on(screen);
         assert!((notch.x + notch.width / 2.0 - (media.x + media.width / 2.0)).abs() < 1e-9);
-        let open = Shape::open(n, 3);
+        let open = Shape::open(n, 3, 1.0);
         assert_eq!(open.width, OPEN_WIDTH);
-        let wide = Shape::open(n, 4);
+        let wide = Shape::open(n, 4, 1.0);
         assert_eq!(wide.width, 845.0);
         assert!(wide.width + 40.0 <= WINDOW_WIDTH);
         assert!(open.height + 30.0 <= WINDOW_HEIGHT);
+        // Larger, the window grows with it.
+        let screen = Rect::new(0.0, 0.0, 1512.0, 982.0);
+        for scale in [0.9, 1.15, 1.3] {
+            let open = Shape::open(n, 4, scale);
+            let frame = window_frame(screen, scale);
+            assert!(open.width + 40.0 <= frame.width && open.height + 30.0 <= frame.height, "{scale}");
+        }
     }
 
     #[test]

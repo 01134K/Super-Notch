@@ -8,6 +8,10 @@
   border: 1px solid transparent; background: transparent; color: var(--fg);
 }
 .page-head input:hover, .page-head input:focus { border-color: var(--separator); background: var(--control); outline: none; }
+/* The tab's icon: click to choose another (see openIconPicker). */
+.page-icon { border: 0; background: transparent; color: var(--muted); width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; flex: none; padding: 0; }
+.page-icon:hover { background: var(--control); }
+.page-head .page-icon:hover svg { color: var(--fg); }
 .icon-btn { border: 0; background: transparent; color: var(--muted); width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; }
 .icon-btn:hover:not(:disabled) { background: var(--control); color: var(--fg); }
 .icon-btn:disabled { opacity: 0.3; }
@@ -117,6 +121,11 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .menu-item.active { background: var(--accent); color: #fff; }
 .menu-item.active .menu-icon, .menu-item.active .menu-note { color: rgba(255, 255, 255, 0.85); }
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--separator); }
+.icon-picker { min-width: 0; max-height: none; }
+.icon-grid { display: grid; grid-template-columns: repeat(7, 30px); gap: 2px; padding: 2px; }
+.icon-grid button { width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); display: grid; place-items: center; padding: 0; }
+.icon-grid button:hover { background: var(--control); }
+.icon-grid button.on { background: var(--accent); color: #fff; }
 .menu-empty { padding: 6px 8px; font-size: 12px; color: var(--muted); }
 .page-apps { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--separator); }
 .page-apps > span { font-size: 11px; color: var(--muted); }

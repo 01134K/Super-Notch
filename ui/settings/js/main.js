@@ -39,6 +39,7 @@ function render() {
   $("drawn-visibility").value = c.drawn_visibility;
   for (const b of $("open-trigger").children) b.classList.toggle("on", b.dataset.value === c.open_trigger);
   $("delay-row").hidden = c.open_trigger !== "hover";
+  for (const b of $("open-size").children) b.classList.toggle("on", Number(b.dataset.value) === c.open_size);
   setSlider("hover-delay", c.hover_delay_ms);
   setSlider("fake-width", c.fake_notch_width);
   // Up to three items; the rest are disabled once three are chosen.
@@ -62,19 +63,33 @@ function toast(text, error = false) {
   toastTimer = setTimeout(() => el.classList.remove("show"), error ? 4000 : 1100);
 }
 
-let saveTimer;
+let saveTimer = null, saving = Promise.resolve();
 function save(delay = 0) {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      config = await invoke("save_config", { config });
-      render();
-      toast(t("saved"));
-    } catch (e) {
-      toast(`${t("saveFailed")}: ${e}`, true);
-    }
-  }, delay);
+  saveTimer = setTimeout(() => { saveTimer = null; saving = saveNow(); }, delay);
 }
+async function saveNow() {
+  try {
+    config = await invoke("save_config", { config });
+    render();
+    toast(t("saved"));
+  } catch (e) {
+    toast(`${t("saveFailed")}: ${e}`, true);
+  }
+}
+
+// The window was closed: save what is still waiting (a field being typed
+// in saves when it loses focus), then let it go (see main.rs).
+listen("settings-closing", async () => {
+  document.activeElement?.blur?.();
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    saving = saveNow();
+  }
+  await saving;
+  invoke("close_settings");
+});
 
 for (const [id, key] of Object.entries(switches)) {
   $(id).addEventListener("change", (e) => { config[key] = e.target.checked; save(); });
@@ -83,6 +98,9 @@ $("language").addEventListener("change", (e) => { config.language = e.target.val
 $("display").addEventListener("change", (e) => { config.display = e.target.value; save(); });
 $("title-scroll").addEventListener("change", (e) => { config.title_scroll = e.target.value; save(); });
 $("drawn-visibility").addEventListener("change", (e) => { config.drawn_visibility = e.target.value; save(); });
+for (const b of $("open-size").children) {
+  b.addEventListener("click", () => { config.open_size = Number(b.dataset.value); save(); });
+}
 for (const b of $("open-trigger").children) {
   b.addEventListener("click", () => { config.open_trigger = b.dataset.value; save(); });
 }

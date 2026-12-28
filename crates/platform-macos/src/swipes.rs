@@ -1,7 +1,9 @@
-//! Notices a Space-switching swipe the moment it starts, from the raw finger
-//! positions of every trackpad (Apple's private `MultitouchSupport`). The
-//! Dock takes these swipes before an event tap sees them, and macOS only
-//! reports the Space change once it is done, too late to tuck the notch in.
+//! Notices a Space-switching or Mission Control swipe the moment it starts,
+//! from the raw finger positions of every trackpad (Apple's private
+//! `MultitouchSupport`). The Dock takes these swipes before an event tap sees
+//! them, and macOS only reports the Space change once it is done, too late to
+//! tuck the notch in. Only the finger counts the trackpad settings give these
+//! gestures count, so a three-finger drag is not taken for one.
 //!
 //! Struct layout follows the reverse-engineered headers used by MiddleClick
 //! and OpenMultitouchSupport (as in Super-Touchpad).
@@ -12,9 +14,19 @@ use std::{
     panic::{self, AssertUnwindSafe},
     slice,
     sync::{Mutex, OnceLock},
+    time::{Duration, Instant},
 };
 
-use core_foundation_sys::array::{CFArrayGetCount, CFArrayGetValueAtIndex, CFArrayRef};
+use core_foundation::{
+    base::{CFType, TCFType},
+    boolean::CFBoolean,
+    number::CFNumber,
+    string::{CFString, CFStringRef},
+};
+use core_foundation_sys::{
+    array::{CFArrayGetCount, CFArrayGetValueAtIndex, CFArrayRef},
+    base::CFTypeRef,
+};
 
 use crate::dl::Library;
 
@@ -70,16 +82,109 @@ type CreateListFn = unsafe extern "C" fn() -> CFArrayRef;
 type RegisterFn = unsafe extern "C" fn(MtDeviceRef, ContactCallback);
 type StartFn = unsafe extern "C" fn(MtDeviceRef, c_int);
 
-type Handler = Box<dyn Fn() + Send + Sync>;
+/// A swipe with three or more fingers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Swipe {
+    /// Switches Spaces.
+    Sideways,
+    /// Opens or closes Mission Control (up) or App Exposé (down).
+    Vertical,
+}
+
+type Handler = Box<dyn Fn(Swipe) + Send + Sync>;
 static HANDLER: OnceLock<Handler> = OnceLock::new();
+
+#[link(name = "CoreFoundation", kind = "framework")]
+extern "C" {
+    fn CFPreferencesCopyAppValue(key: CFStringRef, app: CFStringRef) -> CFTypeRef;
+    fn CFPreferencesAppSynchronize(app: CFStringRef) -> u8;
+}
+
+/// Which finger counts the trackpad settings give the gestures, for three
+/// fingers and for four (System Settings → Trackpad → More Gestures).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+struct Gestures {
+    sideways: [bool; 2],
+    vertical: [bool; 2],
+}
+
+impl Gestures {
+    /// Whether `fingers` swiping as `swipe` is one of the gestures.
+    fn takes(&self, swipe: Swipe, fingers: usize) -> bool {
+        let by_count = match swipe {
+            Swipe::Sideways => self.sideways,
+            Swipe::Vertical => self.vertical,
+        };
+        match fingers {
+            3 => by_count[0],
+            n => n >= 4 && by_count[1],
+        }
+    }
+}
+
+/// Built-in trackpads and Magic Trackpads keep their settings apart; a
+/// gesture on in either counts.
+const TRACKPAD_DOMAINS: [&str; 2] = ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"];
+
+fn read_gestures() -> Gestures {
+    let value = |key: &str| -> Vec<i64> {
+        TRACKPAD_DOMAINS.iter().map(|domain| unsafe {
+            let domain = CFString::new(domain);
+            CFPreferencesAppSynchronize(domain.as_concrete_TypeRef());
+            let v = CFPreferencesCopyAppValue(CFString::new(key).as_concrete_TypeRef(), domain.as_concrete_TypeRef());
+            if v.is_null() {
+                return 0;
+            }
+            // A number, or a boolean when set as one.
+            let v = CFType::wrap_under_create_rule(v);
+            if let Some(n) = v.downcast::<CFNumber>() {
+                n.to_i64().unwrap_or(0)
+            } else {
+                v.downcast::<CFBoolean>().map_or(0, |b| bool::from(b) as i64)
+            }
+        })
+        .collect()
+    };
+    // 2: switches Spaces (sideways) or opens Mission Control (up).
+    let on = |key: &str| value(key).contains(&2);
+    // Three-finger drag takes three fingers for itself.
+    let three_free = value("TrackpadThreeFingerDrag").iter().all(|&v| v == 0);
+    Gestures {
+        sideways: [three_free && on("TrackpadThreeFingerHorizSwipeGesture"), on("TrackpadFourFingerHorizSwipeGesture")],
+        vertical: [three_free && on("TrackpadThreeFingerVertSwipeGesture"), on("TrackpadFourFingerVertSwipeGesture")],
+    }
+}
+
+/// The settings, read again at most this often (when fingers touch down),
+/// to follow changes in System Settings.
+const GESTURES_FRESH: Duration = Duration::from_secs(3);
+static GESTURES: Mutex<Option<(Gestures, Instant)>> = Mutex::new(None);
+
+fn gestures() -> Gestures {
+    let mut cached = GESTURES.lock().unwrap_or_else(|e| e.into_inner());
+    match *cached {
+        Some((g, at)) if at.elapsed() < GESTURES_FRESH => g,
+        _ => {
+            let g = read_gestures();
+            *cached = Some((g, Instant::now()));
+            g
+        }
+    }
+}
 /// Where the fingers' centre was when enough of them touched down.
 static START: Mutex<Option<(f32, f32)>> = Mutex::new(None);
 
-/// Whether fingers that started at `start` and are now at `now` are swiping
-/// sideways.
-fn is_swipe(start: (f32, f32), now: (f32, f32)) -> bool {
+/// How fingers that started at `start` and are now at `now` are swiping,
+/// once they have travelled far enough.
+fn swipe(start: (f32, f32), now: (f32, f32)) -> Option<Swipe> {
     let (dx, dy) = ((now.0 - start.0).abs(), (now.1 - start.1).abs());
-    dx >= SWIPE_TRAVEL && dx > dy
+    if dx >= SWIPE_TRAVEL && dx > dy {
+        Some(Swipe::Sideways)
+    } else if dy >= SWIPE_TRAVEL && dy > dx {
+        Some(Swipe::Vertical)
+    } else {
+        None
+    }
 }
 
 extern "C" fn on_contacts(_device: MtDeviceRef, fingers: *const Finger, count: c_int, _t: f64, _f: c_int) -> c_int {
@@ -95,21 +200,25 @@ extern "C" fn on_contacts(_device: MtDeviceRef, fingers: *const Finger, count: c
         down.iter().map(|f| f.normalized.pos.x).sum::<f32>() / n,
         down.iter().map(|f| f.normalized.pos.y).sum::<f32>() / n,
     );
+    let touched_down = start.is_none();
     let from = *start.get_or_insert(centre);
     drop(start);
-    if is_swipe(from, centre) {
-        if let Some(handler) = HANDLER.get() {
-            // Never unwind across the C boundary.
-            let _ = panic::catch_unwind(AssertUnwindSafe(handler));
-        }
+    if touched_down {
+        // Read the settings now, not while the fingers move.
+        gestures();
+    }
+    let swipe = swipe(from, centre).filter(|&s| gestures().takes(s, down.len()));
+    if let (Some(swipe), Some(handler)) = (swipe, HANDLER.get()) {
+        // Never unwind across the C boundary.
+        let _ = panic::catch_unwind(AssertUnwindSafe(|| handler(swipe)));
     }
     0
 }
 
 /// Calls `handler` (on a background thread, for every frame of the swipe)
-/// while three or more fingers swipe sideways on any trackpad. Needs no
-/// permission. Can only be called once.
-pub fn start(handler: impl Fn() + Send + Sync + 'static) -> Result<(), String> {
+/// while three or more fingers swipe on any trackpad. Needs no permission.
+/// Can only be called once.
+pub fn start(handler: impl Fn(Swipe) + Send + Sync + 'static) -> Result<(), String> {
     HANDLER.set(Box::new(handler)).map_err(|_| "swipes already started".to_string())?;
     let lib = Library::open(c"/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport")?;
     unsafe {
@@ -132,13 +241,26 @@ pub fn start(handler: impl Fn() + Send + Sync + 'static) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_swipe;
+    use super::{swipe, Gestures, Swipe};
 
     #[test]
-    fn sideways_travel_is_a_swipe() {
-        assert!(is_swipe((0.5, 0.5), (0.44, 0.51)));
-        assert!(is_swipe((0.5, 0.5), (0.58, 0.5)));
-        assert!(!is_swipe((0.5, 0.5), (0.52, 0.5))); // too little
-        assert!(!is_swipe((0.5, 0.5), (0.44, 0.40))); // mostly up: Mission Control
+    fn only_the_set_finger_counts_take_a_swipe() {
+        // Three-finger drag on: only four fingers switch Spaces.
+        let g = Gestures { sideways: [false, true], vertical: [false, true] };
+        assert!(!g.takes(Swipe::Sideways, 3));
+        assert!(g.takes(Swipe::Sideways, 4));
+        assert!(g.takes(Swipe::Vertical, 5));
+        let g = Gestures { sideways: [true, false], vertical: [true, true] };
+        assert!(g.takes(Swipe::Sideways, 3));
+        assert!(!g.takes(Swipe::Sideways, 4));
+    }
+
+    #[test]
+    fn swipes_by_direction() {
+        assert_eq!(swipe((0.5, 0.5), (0.44, 0.51)), Some(Swipe::Sideways));
+        assert_eq!(swipe((0.5, 0.5), (0.58, 0.5)), Some(Swipe::Sideways));
+        assert_eq!(swipe((0.5, 0.5), (0.52, 0.5)), None); // too little
+        assert_eq!(swipe((0.5, 0.5), (0.44, 0.40)), Some(Swipe::Vertical)); // mostly up: Mission Control
+        assert_eq!(swipe((0.5, 0.5), (0.51, 0.56)), Some(Swipe::Vertical));
     }
 }

@@ -110,6 +110,9 @@ pub struct Page {
     /// Shown on the tab. Empty: the first page is "Home", a page with one
     /// widget is named after it, others are numbered groups.
     pub name: String,
+    /// Icon on the tab (a name from ui/shared/icons.js). Empty: Home's
+    /// house, a single widget's own icon, or a toolbox for a group.
+    pub icon: String,
     pub widgets: Vec<Widget>,
     /// Width of each widget in slots, matching `widgets`. Each widget has
     /// a layout made for each size it takes.
@@ -130,6 +133,7 @@ pub struct Page {
 #[serde(default)]
 struct RawPage {
     name: String,
+    icon: String,
     widgets: Vec<Value>,
     sizes: Vec<u8>,
     settings: Vec<WidgetSettings>,
@@ -139,13 +143,13 @@ struct RawPage {
 impl Default for RawPage {
     fn default() -> Self {
         let page = Page::default();
-        Self { name: page.name, widgets: Vec::new(), sizes: page.sizes, settings: page.settings, slots: page.slots }
+        Self { name: page.name, icon: page.icon, widgets: Vec::new(), sizes: page.sizes, settings: page.settings, slots: page.slots }
     }
 }
 
 impl From<RawPage> for Page {
     fn from(raw: RawPage) -> Self {
-        let mut page = Page { name: raw.name, slots: raw.slots, ..Page::default() };
+        let mut page = Page { name: raw.name, icon: raw.icon, slots: raw.slots, ..Page::default() };
         for (k, value) in raw.widgets.into_iter().enumerate() {
             if let Ok(widget) = serde_json::from_value::<Widget>(value) {
                 page.widgets.push(widget);
@@ -276,7 +280,17 @@ impl Page {
 
 impl Default for Page {
     fn default() -> Self {
-        Self { name: String::new(), widgets: Vec::new(), sizes: Vec::new(), settings: Vec::new(), slots: AUTO_SLOTS }
+        Self { name: String::new(), icon: String::new(), widgets: Vec::new(), sizes: Vec::new(), settings: Vec::new(), slots: AUTO_SLOTS }
+    }
+}
+
+/// Sizes the open notch can be, in percent.
+pub const OPEN_SIZES: [u16; 4] = [90, 100, 115, 130];
+
+impl Config {
+    /// The open notch's size as a factor (1.0 is normal).
+    pub fn open_scale(&self) -> f64 {
+        self.open_size as f64 / 100.0
     }
 }
 
@@ -340,6 +354,9 @@ pub struct Config {
     pub open_trigger: OpenTrigger,
     /// How long the pointer rests on the notch before it opens.
     pub hover_delay_ms: u32,
+    /// Size of the open notch and everything in it, in percent (one of
+    /// `OPEN_SIZES`).
+    pub open_size: u16,
     /// Tap the Force Touch trackpad when the notch opens.
     pub haptics: bool,
     /// Show the notch over full-screen apps, coming and going with their
@@ -396,6 +413,7 @@ impl Default for Config {
             display: DisplayChoice::Cursor,
             open_trigger: OpenTrigger::Hover,
             hover_delay_ms: 120,
+            open_size: 100,
             haptics: true,
             full_screen: true,
             fake_notch_width: 190.0,
@@ -410,6 +428,7 @@ impl Default for Config {
             bluetooth_alerts: true,
             pages: vec![Page {
                 name: String::new(),
+                icon: String::new(),
                 widgets: vec![Widget::NowPlaying, Widget::Calendar],
                 sizes: vec![2, 1],
                 settings: vec![WidgetSettings::default(); 2],
@@ -446,6 +465,8 @@ impl Config {
     /// config can never break the notch.
     pub fn sanitized(mut self) -> Self {
         self.hover_delay_ms = self.hover_delay_ms.min(1500);
+        let size = self.open_size;
+        self.open_size = *OPEN_SIZES.iter().min_by_key(|&&s| s.abs_diff(size)).unwrap_or(&100);
         self.fake_notch_width = finite_or(self.fake_notch_width, 190.0).clamp(120.0, 320.0);
         self.timer_minutes = self.timer_minutes.clamp(1, MAX_TIMER_MINUTES);
         self.drawn_items.sort_unstable();
@@ -519,6 +540,10 @@ fn sanitize_pages(pages: Vec<Page>) -> Vec<Page> {
         }
         page.widgets.truncate(page.capacity() as usize);
         page.name = page.name.trim().chars().take(MAX_PAGE_NAME).collect();
+        // An icon is a short name; anything else falls back to the default.
+        if page.icon.len() > 24 || !page.icon.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') {
+            page.icon.clear();
+        }
         page.sizes = fit_sizes(&page.widgets, &page.sizes, page.capacity());
         page.settings.truncate(page.widgets.len());
         out.push(page);
@@ -585,8 +610,18 @@ mod tests {
     }
 
     #[test]
+    fn page_icons_are_kept_or_dropped() {
+        let page = |icon: &str| Page { icon: icon.into(), widgets: vec![Widget::Shelf], ..Page::default() };
+        let pages = Config { pages: vec![page("star"), page("../evil"), page("")], ..Config::default() }.sanitized().pages;
+        assert_eq!(pages.iter().map(|p| p.icon.as_str()).collect::<Vec<_>>(), ["star", "", ""]);
+        // Configs from before icons load with none.
+        let old: Page = serde_json::from_str(r#"{"name":"Work","widgets":["shelf"],"sizes":[1]}"#).unwrap();
+        assert_eq!(old.icon, "");
+    }
+
+    #[test]
     fn pages_are_sanitized() {
-        let page = |name: &str, widgets: Vec<Widget>| Page { name: name.into(), widgets, sizes: vec![], settings: vec![], slots: 3 };
+        let page = |name: &str, widgets: Vec<Widget>| Page { name: name.into(), icon: String::new(), widgets, sizes: vec![], settings: vec![], slots: 3 };
         let c = Config {
             pages: vec![
                 page("", vec![]),
@@ -624,7 +659,7 @@ mod tests {
     #[test]
     fn pages_follow_their_width() {
         use Widget::*;
-        let page = |slots| Page { name: String::new(), widgets: vec![NowPlaying, Calendar, Shelf, Apps], sizes: vec![1, 1, 1, 1], settings: vec![], slots };
+        let page = |slots| Page { name: String::new(), icon: String::new(), widgets: vec![NowPlaying, Calendar, Shelf, Apps], sizes: vec![1, 1, 1, 1], settings: vec![], slots };
         let c = Config { pages: vec![page(4), page(3), page(9)], ..Config::default() }.sanitized();
         assert_eq!(c.pages[0].widgets.len(), 4);
         assert_eq!(c.pages[0].sizes, vec![1, 1, 1, 1]);
@@ -641,6 +676,7 @@ mod tests {
         let tokyo = WidgetSettings { city: " Tokyo ".into(), ..Default::default() };
         let page = Page {
             name: String::new(),
+            icon: String::new(),
             widgets: vec![Weather, Stats, Weather, Stats],
             sizes: vec![1, 1, 2, 1],
             settings: vec![WidgetSettings::default(), WidgetSettings::default(), tokyo],
@@ -695,7 +731,7 @@ mod tests {
         use Widget::*;
         let page = |sizes: Vec<u8>| {
             let widgets = [NowPlaying, Calendar, Shelf, Apps][..sizes.len()].to_vec();
-            Config { pages: vec![Page { name: String::new(), widgets, sizes, settings: vec![], slots: AUTO_SLOTS }], ..Config::default() }.sanitized().pages[0].clone()
+            Config { pages: vec![Page { name: String::new(), icon: String::new(), widgets, sizes, settings: vec![], slots: AUTO_SLOTS }], ..Config::default() }.sanitized().pages[0].clone()
         };
         assert_eq!(page(vec![2, 1]).width(), 3);
         assert_eq!(page(vec![1]).width(), 3);
@@ -710,7 +746,7 @@ mod tests {
     fn old_twelfths_become_slots() {
         use Widget::*;
         let old = |sizes: Vec<u8>, widgets: Vec<Widget>| {
-            Config { version: 1, pages: vec![Page { name: String::new(), widgets, sizes, settings: vec![], slots: 3 }], ..Config::default() }.sanitized()
+            Config { version: 1, pages: vec![Page { name: String::new(), icon: String::new(), widgets, sizes, settings: vec![], slots: 3 }], ..Config::default() }.sanitized()
         };
         let c = old(vec![7, 5], vec![NowPlaying, Calendar]);
         assert_eq!(c.version, CONFIG_VERSION);

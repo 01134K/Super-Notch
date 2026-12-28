@@ -5,6 +5,7 @@
   --closed-h: 32px;
   --open-w: 640px;
   --open-h: 204px;
+  --zoom: 1;
   /* Eases in and out gently: no jump at the start, no overshoot at the
      end (both look jittery in a web view). */
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -86,6 +87,11 @@ body.open .wings { opacity: 0; }
 .marquee.loop > span::after { content: attr(data-copy); padding-left: 48px; }
 .marquee.bounce { animation: fade-bounce var(--duration) ease-in-out infinite alternate; }
 .marquee.bounce > span { animation: marquee-bounce var(--duration) ease-in-out infinite alternate; }
+/* Endless animations out of sight stand still, so nothing is drawn for
+   them: in the panel while the notch is closed, in the wings while it is
+   open. (One-off ones, such as a page fading in, run as before.) */
+body:not(.open) .panel .marquee, body:not(.open) .panel .marquee > span,
+body.open .wings .marquee, body.open .wings .marquee > span, body.open .wings .bars span { animation-play-state: paused; }
 @keyframes marquee-loop { 0%, 22% { transform: translateX(0); } 100% { transform: translateX(var(--shift)); } }
 @keyframes marquee-bounce { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
 @keyframes fade-loop {
@@ -126,8 +132,9 @@ body.open .wings { opacity: 0; }
 body.open .panel { opacity: 1; transition: opacity 0.25s 0.1s; pointer-events: auto; }
 header {
   height: var(--notch-h); flex: none; display: grid; align-items: center;
-  grid-template-columns: 1fr var(--notch-w) 1fr; padding: 0 18px;
+  grid-template-columns: 1fr var(--notch-w) 1fr; padding: 0 calc(18px * var(--zoom));
 }
+.tabs, .status { zoom: var(--zoom); }
 .tabs, .status { display: flex; align-items: center; gap: 2px; }
 .status { justify-content: flex-end; gap: 10px; }
 .tab {
@@ -146,7 +153,13 @@ header {
 .battery.low { color: var(--red); }
 .icon-button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
 .icon-button:hover { background: var(--faint); color: var(--fg); }
-main { flex: 1; min-height: 0; padding: 8px 18px 16px; position: relative; }
+/* The pages are laid out at the normal size and scaled as one piece to the
+   size chosen in Settings (--zoom), so every widget keeps its layout. */
+main {
+  position: absolute; top: var(--notch-h); left: 0; padding: 8px 18px 16px; box-sizing: border-box;
+  width: calc(var(--open-w) / var(--zoom)); height: calc((var(--open-h) - var(--notch-h)) / var(--zoom));
+  transform: scale(var(--zoom)); transform-origin: 0 0;
+}
 /* A page is --slots slots wide; a widget takes --n of them, and a page
    not filled up is centered. */
 section { position: absolute; inset: 8px 18px 16px; display: flex; justify-content: center; gap: var(--gap); animation: fade 0.25s; --gap: 12px; }
@@ -155,3 +168,8 @@ section > * {
   width: calc((100% - (var(--slots) - 1) * var(--gap)) / var(--slots) * var(--n) + (var(--n) - 1) * var(--gap));
 }
 @keyframes fade { from { opacity: 0; transform: translateY(-3px); } }
+/* A page swiped to slides in from the side the fingers came from. */
+section.slide-next { animation: slide-next 0.3s var(--ease); }
+section.slide-prev { animation: slide-prev 0.3s var(--ease); }
+@keyframes slide-next { from { opacity: 0; transform: translateX(48px); } }
+@keyframes slide-prev { from { opacity: 0; transform: translateX(-48px); } }

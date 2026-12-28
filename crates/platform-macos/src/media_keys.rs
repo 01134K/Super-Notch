@@ -62,8 +62,12 @@ const TAP_DEFAULT: u32 = 0;
 const SYSTEM_DEFINED: u32 = 14;
 const KEY_DOWN: u32 = 10;
 const KEYCODE_FIELD: u32 = 9; // kCGKeyboardEventKeycode
-/// Arrow keys (left, right, down, up) and the number row 1–9, 0.
-const SPACE_KEYS: [i64; 14] = [123, 124, 125, 126, 18, 19, 20, 21, 23, 22, 26, 28, 25, 29];
+/// With Control: left and right arrows and the number row 1–9, 0 switch
+/// Spaces; up and down open Mission Control and App Exposé.
+const SPACE_KEYS: [i64; 12] = [123, 124, 18, 19, 20, 21, 23, 22, 26, 28, 25, 29];
+const OVERVIEW_KEYS: [i64; 2] = [125, 126];
+/// The Mission Control key (F3 on Mac keyboards), alone.
+const MISSION_CONTROL_KEY: i64 = 160;
 const CONTROL: u64 = 0x0004_0000;
 const COMMAND_OR_OPTION: u64 = 0x0010_0000 | 0x0008_0000;
 /// `NSSystemDefined` subtype for aux control buttons.
@@ -103,10 +107,20 @@ type Handler = Box<dyn Fn(KeyEvent) -> bool + Send + Sync>;
 
 static TAP: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static HANDLER: OnceLock<Handler> = OnceLock::new();
-static ON_SPACE_KEY: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+static ON_SPACE_KEY: OnceLock<Box<dyn Fn(SpaceKey) + Send + Sync>> = OnceLock::new();
 
-/// Calls `f` (on the main thread) when a Space-switching shortcut is pressed.
-pub fn on_space_key(f: impl Fn() + Send + Sync + 'static) {
+/// A shortcut that makes the desktop slide or zoom out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpaceKey {
+    /// To another Space.
+    Switch,
+    /// Mission Control or App Exposé.
+    Overview,
+}
+
+/// Calls `f` (on the main thread) when a Space or Mission Control shortcut
+/// is pressed.
+pub fn on_space_key(f: impl Fn(SpaceKey) + Send + Sync + 'static) {
     let _ = ON_SPACE_KEY.set(Box::new(f));
 }
 
@@ -183,10 +197,16 @@ extern "C" fn callback(_proxy: *mut c_void, kind: u32, event: EventRef, _: *mut 
     if kind == KEY_DOWN {
         let flags = unsafe { CGEventGetFlags(event) };
         let key = unsafe { CGEventGetIntegerValueField(event, KEYCODE_FIELD) };
-        if flags & CONTROL != 0 && flags & COMMAND_OR_OPTION == 0 && SPACE_KEYS.contains(&key) {
-            if let Some(f) = ON_SPACE_KEY.get() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
-            }
+        let control = flags & CONTROL != 0 && flags & COMMAND_OR_OPTION == 0;
+        let space_key = if control && SPACE_KEYS.contains(&key) {
+            Some(SpaceKey::Switch)
+        } else if (control && OVERVIEW_KEYS.contains(&key)) || key == MISSION_CONTROL_KEY {
+            Some(SpaceKey::Overview)
+        } else {
+            None
+        };
+        if let (Some(space_key), Some(f)) = (space_key, ON_SPACE_KEY.get()) {
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(space_key)));
         }
         return event;
     }

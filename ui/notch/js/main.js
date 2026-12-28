@@ -48,7 +48,7 @@ listen("files-dropped", ({ payload: [paths, [x, y]] }) => {
   if (target === "airdrop") invoke("shelf_airdrop", { paths });
   else if (target === "shelf") invoke("shelf_add", { paths });
 });
-listen("config-changed", (e) => { config = e.payload; LANG = config.language; renderAll(); applyMarquees(); });
+listen("config-changed", (e) => { config = e.payload; LANG = config.language; applyZoom(); renderAll(); applyMarquees(); });
 
 invoke("weather_state").then((w) => { DATA.weather = w; drawWidgets("weather"); });
 invoke("ai_usage_state").then((u) => { DATA.ai = u; drawWidgets("ai"); });

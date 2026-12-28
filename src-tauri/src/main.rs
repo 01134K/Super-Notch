@@ -20,10 +20,25 @@ use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
 
 pub const SETTINGS_WINDOW: &str = "settings";
 
+/// Opens the settings window. It only exists while open (made from its
+/// entry in tauri.conf.json), so it uses no memory or time otherwise.
 pub fn show_settings(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
+    let window = app.get_webview_window(SETTINGS_WINDOW).or_else(|| {
+        let config = app.config().app.windows.iter().find(|w| w.label == SETTINGS_WINDOW)?;
+        tauri::WebviewWindowBuilder::from_config(app, config).ok()?.build().ok()
+    });
+    if let Some(window) = window {
         let _ = window.show();
         let _ = window.set_focus();
+    }
+}
+
+/// Closes the settings window for good once it is hidden (see `close_settings`).
+pub fn destroy_settings(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
+        if !window.is_visible().unwrap_or(false) {
+            let _ = window.destroy();
+        }
     }
 }
 
@@ -72,10 +87,22 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
-            // Closing the settings window only hides it; the app keeps running.
+            // Closing the settings window hides it at once, lets its page
+            // save what is still waiting, then closes it for good; the app
+            // keeps running. The page calls `close_settings` when done; if it
+            // does not answer, the window goes after a moment anyway.
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
+                if window.label() == SETTINGS_WINDOW {
+                    let app = window.app_handle().clone();
+                    let _ = app.emit_to(SETTINGS_WINDOW, "settings-closing", ());
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_secs(2));
+                        let handle = app.clone();
+                        let _ = app.run_on_main_thread(move || destroy_settings(&handle));
+                    });
+                }
             }
             // The page decides where dropped files go (the Shelf or AirDrop),
             // since it knows what is under the pointer.
@@ -106,6 +133,7 @@ fn main() {
             commands::permissions_status,
             commands::request_accessibility,
             commands::show_settings,
+            commands::close_settings,
             commands::notch_state,
             commands::notch_set_open,
             commands::notch_set_tab,

@@ -59,11 +59,7 @@ function layoutPages() {
     const b = document.createElement("button");
     b.className = "tab";
     b.dataset.page = i;
-    b.addEventListener("click", () => {
-      invoke("notch_set_tab", { tab: i });
-      state.tab = i;
-      renderTabs();
-    });
+    b.addEventListener("click", () => showTab(i));
     return b;
   }));
 }
@@ -83,6 +79,61 @@ function renderTabs() {
   for (const section of $("pages").children) section.hidden = Number(section.dataset.page) !== current;
   onShownChange();
 }
+
+/** Shows page `i`; swiped to (`from` 1: the next, -1: the previous), it slides in. */
+function showTab(i, from = 0) {
+  invoke("notch_set_tab", { tab: i });
+  state.tab = i;
+  renderTabs();
+  const section = $("pages").querySelector(`section[data-page="${i}"]`);
+  if (!section || !from) return;
+  section.classList.remove("slide-next", "slide-prev");
+  void section.offsetWidth; // start the animation again
+  section.classList.add(from > 0 ? "slide-next" : "slide-prev");
+}
+
+// ---- Two fingers sideways on the trackpad: the next or previous page.
+// One page per swipe. After it, the swipe's momentum is ignored: its events
+// only ever slow down, so events speeding up again from there (or after a
+// pause) are the next swipe. What scrolls sideways itself (a full Shelf, the
+// timer's ruler) keeps the swipe.
+const SWIPE_PAGE = 40;
+let swipeX = 0, swiped = false, swipeEnd;
+// After a page change: whether the swipe is still speeding up, its top
+// speed, the lowest speed since, and the last one.
+let rising = false, peak = 0, low = 0, last = 0;
+function scrollsSideways(el, dx) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth <= el.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+    if (dx > 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 0) return true;
+  }
+  return false;
+}
+document.addEventListener("wheel", (e) => {
+  if (!state?.open || !config || e.defaultPrevented) return;
+  clearTimeout(swipeEnd);
+  swipeEnd = setTimeout(() => { swipeX = 0; swiped = false; }, 120);
+  const speed = Math.abs(e.deltaX);
+  if (swiped) {
+    if (rising && speed >= last) peak = Math.max(peak, speed);
+    else if (rising) { rising = false; low = speed; }
+    else low = Math.min(low, speed);
+    last = speed;
+    if (rising || low > peak * 0.5 || speed < Math.max(low * 2, 6)) return;
+    swiped = false; // speeding up again out of the momentum: a new swipe
+    swipeX = 0;
+  }
+  last = speed;
+  if (speed <= Math.abs(e.deltaY) || scrollsSideways(e.target, e.deltaX)) return;
+  swipeX += e.deltaX;
+  if (Math.abs(swipeX) < SWIPE_PAGE) return;
+  swiped = true;
+  rising = true;
+  peak = speed;
+  // Fingers to the left (natural scrolling) bring the page on the right.
+  const next = state.tab + Math.sign(swipeX);
+  if (next >= 0 && next < config.pages.length) showTab(next, Math.sign(swipeX));
+}, { passive: true });
 
 $("settings").innerHTML = icon("gear", 16);
 $("settings").title = "";
